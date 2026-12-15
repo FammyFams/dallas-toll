@@ -1,0 +1,22 @@
+﻿name: Check NTTA rates
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 14 * * 2'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/rates.mjs
+      - if: failure() && hashFiles('candidate.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: unverified-rates
+          path: candidate.json

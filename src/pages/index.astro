@@ -1,0 +1,41 @@
+---
+import '@fontsource-variable/ibm-plex-sans/wght.css'
+import 'leaflet/dist/leaflet.css'
+import '../style.css'
+import data from '../data/network.json'
+import {Sun,Moon,Plus,Minus,Scan,Info,CarFront,ChevronDown,ChevronLeft,ChevronUp,X,Route,PanelLeftOpen} from 'lucide-astro'
+---
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Dallas Toll Map · North Texas</title><meta name="description" content="Explore North Dallas toll gantries and compare tag and mail rates from DFW to Frisco, Plano and The Colony."/></head>
+<body>
+<main id="map" aria-label="North Dallas toll roads"></main>
+<div id="toolbar" class="float">
+<button data-pay="tag" aria-pressed="true">EZ TAG</button><button data-pay="mail" aria-pressed="false">ZipCash</button>
+<label><select id="metric" aria-label="Color roads by"><option value="total">Total toll</option><option value="mile">Per mile</option><option value="save">Savings</option></select><ChevronDown/></label>
+</div>
+<div class="controls"><button class="float" id="theme" aria-label="Switch theme"><Sun/><Moon/></button>
+<button class="float" id="fit" aria-label="Fit map to region"><Scan/></button>
+<div class="float"><button id="plus" aria-label="Zoom in"><Plus/></button><button id="minus" aria-label="Zoom out"><Minus/></button></div></div>
+<div id="legend" class="float"></div>
+<button class="float" aria-label="Open route panel" id="open"><PanelLeftOpen/></button>
+<aside class="float">
+<header><svg class="brand" width="34" height="32" viewBox="0 0 34 32" fill="currentColor" aria-hidden="true"><path d="M0 29 12 3h3L9 29zm25 0L19 3h3l12 26zM16 3h2v5h-2zm-.4 9h2.8l.3 6h-3.4zM15 22h4l.5 7h-5z"/></svg><h1>Dallas Toll Map</h1>
+<button id="info" aria-label="About the rates"><Info/></button><button id="close" aria-label="Collapse panel"><ChevronLeft/></button></header>
+<div id="content">
+<section class="trip">
+<div class="heading"><h2>Compare routes</h2><CarFront/>2 axles</div>
+<label class="route"><Route/><select id="trip" aria-label="Choose a trip">
+{data.routes.map(r=><option value={r.id}>{r.origin} → {r.destination}{r.id==='free'?' · Toll-free':''}</option>)}</select><ChevronDown/></label>
+<div id="summary" aria-live="polite"></div>
+</section>
+<button id="expand">Toll breakdown <ChevronUp/></button>
+<div id="breakdown"></div>
+<footer><span id="verified">Verified Dec 14, 2026</span><button id="sources">Rates & sources</button></footer>
+</div>
+</aside>
+<dialog><button aria-label="Close" id="dismiss"><X/></button><div id="copy"></div></dialog>
+<noscript>Enable JavaScript to explore this map.</noscript>
+<script>import '../app'</script>
+</body></html>

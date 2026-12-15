@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.astro/
+.work/
+.taste-skill/
+candidate.json
