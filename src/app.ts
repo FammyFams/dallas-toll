@@ -50,7 +50,7 @@ const sources = {
     "https://www.ntta.org/sites/default/files/2025-06/NTTAS_2025-2027_Toll%20Rate%20Tables.pdf",
   calc: "https://www.ntta.org/sites/default/files/2025-06/NTTAS%20Toll%20Calculator_April%202025.pdf",
   map: "https://www.ntta.org/toll-rate-map",
-  dfw: "https://www.dfwairport.com/park/terminal/",
+  dal: "https://www.southwest.com/en/flights/flights-to-dallas",
   lbj: "https://www.txdot.gov/discover/toll-roads-managed-lanes/txdot-toll-roads/dallas-fort-worth-area-toll-roads.html",
 };
 const link = (url: string, title: string) =>
@@ -69,7 +69,7 @@ const dates =
   date(network.verified);
 $("verified").textContent = "Verified " + date(network.verified);
 const note =
-  "TxDOT confirms EZ TAG acceptance on DFW toll roads. Estimates use the published TollTag rate. Exact HCTRA billing parity is unconfirmed. ZipCash means standard pay by mail, without autopay discounts.";
+  "TxDOT confirms EZ TAG acceptance on Dallas–Fort Worth toll roads. Estimates use the published TollTag rate. Exact HCTRA billing parity is unconfirmed. ZipCash means standard pay by mail, without autopay discounts.";
 function dialog(html: string) {
   $("copy").innerHTML = html;
   document.querySelector("dialog")!.showModal();
@@ -80,18 +80,16 @@ $("info").onclick = $("sources").onclick = () =>
 <p>Two-axle vehicles, one way. ${note}</p>
 <p>${link(sources.rates, "NTTA rates")} · ${link(sources.calc, "Trip tables")} · ${link(sources.map, "Gantry map")}</p>
 <p>Each colored section represents one charge along the shown path. Per-mile values divide that charge by the displayed section length. Other entries and exits can change the fare. The map omits some ramps.</p>
-<p>Airport trips start beyond the north plaza. ${link(sources.dfw, "Airport fees")} and ${link(sources.lbj, "TEXpress rates")} are separate. Purple follows the general corridor.</p>
+<p>Airport trips start on Herb Kelleher Way at ${link(sources.dal, "Dallas Love Field (DAL)")}. ${link(sources.lbj, "TEXpress rates")} are separate. Purple follows the general corridor.</p>
 <p>Approximate paths and distances from OSRM and ${link("https://www.openstreetmap.org/copyright", "OpenStreetMap contributors")} (ODbL). For comparison only. Follow posted signs.</p>`);
 function detail(k: string) {
   const r = lines[k];
   const info =
-    k === "dfw"
-      ? `<p>Time-based airport fee, separate from all trips. For 0–8 minutes, DFW lists $12 with an enabled TollTag and $15 by card at exit from Oct 1, 2026. EZ TAG rate unavailable.</p>${link(sources.dfw, "DFW fee schedule")}`
-      : k === "lbj"
-        ? `<p>Dynamic pricing. Check the overhead sign before entering. No live price available. Line follows the I-635 corridor, not lane boundaries.</p>${link(sources.lbj, "TxDOT managed lanes")}`
-        : r.tag
-          ? `<h3>${names[r.road!]} · ${r.code}</h3><dl><dt>EZ TAG estimate</dt><dd>${money(r.tag)}</dd><dt>TollTag</dt><dd>${money(r.tag)}</dd><dt>ZipCash</dt><dd>${money(r.mail!)}</dd><dt>Tag savings</dt><dd>${money(r.mail! - r.tag)} (${percent(r.tag, r.mail!)})</dd><dt>Tag / mi</dt><dd>${money(r.tag / r.miles)}</dd><dt>Mail / mi</dt><dd>${money(r.mail! / r.miles)}</dd></dl><p>${note}</p><p>${dates}</p>${link(sources.rates, "NTTA rates")} · ${link(sources.map, "Gantry map")}`
-          : "<p>No road toll on this section. Use general-purpose lanes only. Airport fees excluded.</p>";
+    k === "lbj"
+      ? `<p>Dynamic pricing. Check the overhead sign before entering. No live price available. Line follows the I-635 corridor, not lane boundaries.</p>${link(sources.lbj, "TxDOT managed lanes")}`
+      : r.tag
+        ? `<h3>${names[r.road!]} · ${r.code}</h3><dl><dt>EZ TAG estimate</dt><dd>${money(r.tag)}</dd><dt>TollTag</dt><dd>${money(r.tag)}</dd><dt>ZipCash</dt><dd>${money(r.mail!)}</dd><dt>Tag savings</dt><dd>${money(r.mail! - r.tag)} (${percent(r.tag, r.mail!)})</dd><dt>Tag / mi</dt><dd>${money(r.tag / r.miles)}</dd><dt>Mail / mi</dt><dd>${money(r.mail! / r.miles)}</dd></dl><p>${note}</p><p>${dates}</p>${link(sources.rates, "NTTA rates")} · ${link(sources.map, "Gantry map")}`
+        : "<p>No road toll on this section. Use general-purpose lanes only.</p>";
   dialog(
     `<h2>${r.name}</h2><p>${r.ends} · ${r.dir} · ~${r.miles.toFixed(1)} mi</p>${info}`,
   );
@@ -110,16 +108,16 @@ function fit(region = true) {
   const bottom = mobile.matches
     ? body.classList.contains("closed")
       ? 68
-      : 265
+      : 330
     : 92;
   const bounds: L.LatLngBoundsExpression = region
     ? [
-        [32.88, -97.095],
-        [33.195, -96.675],
+        [32.816, -97.045],
+        [33.195, -96.64],
       ]
     : (route().flatMap((k) => lines[k].coords) as L.LatLngTuple[]);
   map.fitBounds(bounds, {
-    paddingTopLeft: [inset + 35, mobile.matches ? 95 : 80],
+    paddingTopLeft: [inset + 35, mobile.matches ? 105 : 80],
     paddingBottomRight: [mobile.matches && !region ? 65 : 45, bottom],
     animate: false,
   });
@@ -131,7 +129,6 @@ function amount(r: Line) {
     : Math.round(r[pay]! / (metric.value === "mile" ? r.miles : 1));
 }
 function color(k: string) {
-  if (k === "dfw") return "#a5a0be";
   if (k === "lbj") return "#b68aff";
   if (!lines[k].tag) return "#95a5b7";
   const v = amount(lines[k]);
@@ -150,7 +147,7 @@ function summary() {
     mail = sum("mail");
   const tolls = route().filter((k) => lines[k].tag);
   $("summary").innerHTML =
-    `<p class="meta">${sum("miles").toFixed(1)} mi &nbsp;·&nbsp; ${tag ? "Via " + [...new Set(legs.map((r) => r.road).filter(Boolean))].join(" + ") : "Via I-635 + Preston Rd"} &nbsp;·&nbsp; ${tolls.length} tolls</p>
+    `<p class="meta">${sum("miles").toFixed(1)} mi &nbsp;·&nbsp; ${tag ? "Via " + [...new Set(legs.map((r) => r.road).filter(Boolean))].join(" + ") : "Via Preston Rd"} &nbsp;·&nbsp; ${tolls.length} tolls</p>
  <div class="prices"><div>EZ TAG est.<strong>${money(tag)}</strong></div><div>ZipCash<strong>${money(mail)}</strong></div></div>
  <div class="save">${tag ? "Save " + money(mail - tag) + " with a tag <b>" + percent(tag, mail) + "</b>" : "No road tolls · General lanes"}</div>`;
   $("breakdown").innerHTML =
@@ -161,7 +158,7 @@ function summary() {
         return `<button class="row" data-k="${k}" style="--line:${color(k)}"><i></i><span>${r.name}<small>${r.road} · ${r.code} · ${r.miles.toFixed(1)} mi</small></span><b>${money(r[pay]!)}</b>›</button>`;
       })
       .join("") +
-    `<p>${preset().origin === "Plano" ? "From PGBT at Dallas North Tollway." : "From DFW north exit. Airport fees excluded."} ${tag ? "EZ TAG uses TollTag prices as an estimate." : "Stay off TEXpress lanes."}</p>` +
+    `<p>${preset().origin === "Plano" ? "From PGBT at Dallas North Tollway." : "From Dallas Love Field (DAL)."} ${tag ? "EZ TAG uses TollTag prices as an estimate." : "Stay off TEXpress lanes."}</p>` +
     (alternate
       ? `<button id="alternate">${(tag ? "View toll-free route" : "View toll route") + " · " + alternate.legs.reduce((m, k) => m + lines[k].miles, 0).toFixed(1) + " mi"} →</button>`
       : "");
@@ -192,7 +189,7 @@ const cities: [string, number, number][] = [
   ["McKinney", 33.197, -96.615],
   ["Dallas", 32.78, -96.8],
   ["Las Colinas", 32.889, -96.946],
-  ["DFW Airport", 32.898, -97.041],
+  ["Love Field", 32.84339, -96.85056],
 ];
 let visible: string[] = [];
 function annotate() {
@@ -242,12 +239,12 @@ function annotate() {
   const current = route();
   const start = lines[current[0]].coords[0],
     end = lines[current[current.length - 1]].coords.at(-1)!;
-  const origin = preset().origin === "Plano" ? "Plano" : "DFW";
+  const origin = preset().origin;
   const destination = preset().destination;
   mark(
     start,
     "<i></i><b>" + origin + "</b>",
-    "endpoint origin",
+    origin === "Love Field" ? "endpoint origin dal" : "endpoint origin",
     18,
     18,
     "",
@@ -274,14 +271,14 @@ function annotate() {
       k,
       on,
       r.code === "STOPY" ? 3 : -23,
-      r.code === "STOPY" ? -42 : 0,
+      r.code === "STOPY" ? -42 : r.code === "MOCLN" ? 40 : 0,
     );
   }
   for (const [name, y, x] of cities)
     if (name !== destination && name !== origin)
       mark(
         [y, x],
-        name === "DFW Airport" ? "✈ DFW Airport" : name,
+        name === "Love Field" ? "✈ Love Field" : name,
         "city",
         name.length * 8 + 14,
         20,
@@ -314,7 +311,7 @@ function draw() {
   visible = [
     "bridge",
     "tunnel",
-    "dfw",
+    "mock",
     "lbj",
     "sandy",
     "frank",
@@ -342,7 +339,7 @@ function draw() {
       coords = r.coords as L.LatLngTuple[],
       on = selected.includes(k);
     const weight = on ? (r.tag ? 7 : 4) : 4.5;
-    const dashArray = ["lbj", "dfw"].includes(k) ? "8 7" : undefined;
+    const dashArray = k === "lbj" ? "8 7" : undefined;
     L.polyline(coords, {
       color: on ? "#f6faff" : "#101922",
       weight: weight + (on ? 4 : 2),
@@ -362,11 +359,9 @@ function draw() {
           " · " +
           (r.tag
             ? money(amount(r)) + (metric.value === "mile" ? "/mi" : "")
-            : k === "dfw"
-              ? "Time-based"
-              : k === "lbj"
-                ? "Dynamic"
-                : "Free"),
+            : k === "lbj"
+              ? "Dynamic"
+              : "Free"),
         { sticky: true },
       )
       .on("click", () => detail(k))

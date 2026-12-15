@@ -675,3 +675,7 @@ dd {
     border-width: 4px;
   }
 }
+.endpoint.dal b {
+  position: absolute;
+  right: 24px;
+}

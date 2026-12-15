@@ -7,15 +7,18 @@ const url = new URL(
 const rows = Object.values(data.lines).filter((r) => r.plaza);
 const ids = [...new Set(rows.map((r) => r.plaza))];
 url.search = new URLSearchParams({
-  where: "PLAZA_ID IN (" + ids.join(",") + ") AND TYPE <> 'ON_RAMP'",
+  where: "PLAZA_ID IN (" + ids.join(",") + ")",
   returnGeometry: "false",
   f: "json",
-  outFields: "PLAZA_ID,TagFare,PlateFare,VehicleClass,PlazaCode,CORRIDOR",
+  outFields: "PLAZA_ID,TYPE,TagFare,PlateFare,VehicleClass,PlazaCode,CORRIDOR",
 });
 const response = await fetch(url, { signal: AbortSignal.timeout(20000) });
 if (!response.ok) throw Error("NTTA HTTP " + response.status);
 const payload = await response.json();
-const { features } = payload;
+// Ramp pairs share plaza IDs. Match the actual travel direction.
+const features = payload.features?.filter(({ attributes: p }) =>
+  rows.some((r) => r.plaza === p.PLAZA_ID && r.type === p.TYPE),
+);
 if (features?.length !== ids.length)
   throw Error("Unexpected record count. Preserving verified fares.");
 const changes = [];
