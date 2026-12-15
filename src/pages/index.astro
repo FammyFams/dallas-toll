@@ -29,6 +29,12 @@ import {Sun,Moon,Plus,Minus,Scan,Info,CarFront,ChevronDown,ChevronLeft,ChevronUp
 <label class="route"><Route/><select id="trip" aria-label="Choose a trip">
 {data.routes.map(r=><option value={r.id}>{r.id==='free'?'Toll-free':r.origin} → {r.destination}</option>)}</select><ChevronDown/></label>
 <div id="summary" aria-live="polite"></div>
+<div id="traffic" role="group" aria-label="Compare traffic scenarios">
+<button data-traffic="clear" aria-pressed="true">No traffic</button>
+<button data-traffic="heavy" aria-pressed="false">Heavy traffic</button>
+</div>
+<div id="impact" aria-live="polite"></div>
+<button id="express" aria-haspopup="dialog"><i></i><span></span><Info/></button>
 </section>
 <button id="expand">Toll breakdown <ChevronUp/></button>
 <div id="breakdown"></div>

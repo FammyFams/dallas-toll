@@ -10,7 +10,8 @@ url.search = new URLSearchParams({
   where: "PLAZA_ID IN (" + ids.join(",") + ")",
   returnGeometry: "false",
   f: "json",
-  outFields: "PLAZA_ID,TYPE,TagFare,PlateFare,VehicleClass,PlazaCode,CORRIDOR",
+  outFields:
+    "PLAZA_ID,TYPE,TagFare,PlateFare,VehicleClass,PlazaCode,CORRIDOR,ScheduleType,FromTime,ToTime",
 });
 const response = await fetch(url, { signal: AbortSignal.timeout(20000) });
 if (!response.ok) throw Error("NTTA HTTP " + response.status);
@@ -28,6 +29,9 @@ for (const row of rows) {
   )?.attributes;
   if (
     !p ||
+    p.ScheduleType !== "STANDARD" ||
+    p.FromTime !== 0 ||
+    p.ToTime !== 24 ||
     +p.VehicleClass !== 2 ||
     p.PlazaCode !== row.code ||
     p.CORRIDOR !== row.road ||

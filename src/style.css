@@ -574,7 +574,7 @@ dd {
     height: 40px;
   }
   #legend {
-    bottom: 236px;
+    bottom: 332px;
     left: 50%;
     max-width: none;
     width: max-content;
@@ -596,7 +596,7 @@ dd {
     bottom: 22px;
   }
   .leaflet-bottom {
-    bottom: 214px;
+    bottom: 310px;
   }
   .closed .leaflet-bottom {
     bottom: 0;
@@ -615,7 +615,7 @@ dd {
     display: none;
   }
   #legend {
-    bottom: 242px;
+    bottom: 338px;
   }
 }
 
@@ -678,4 +678,42 @@ dd {
 .endpoint.dal b {
   position: absolute;
   right: 24px;
+}
+#traffic {
+  display: flex;
+  margin: 12px 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font-size: 14px;
+  font-weight: 550;
+}
+#traffic button {
+  flex: 1;
+}
+#impact,
+#express {
+  font-size: 13px;
+  line-height: 20px;
+}
+#express {
+  gap: 7px;
+  color: var(--muted);
+  min-height: 28px;
+}
+#express i {
+  width: 18px;
+  border-top: 3px dashed #b68aff;
+}
+#express svg {
+  width: 14px;
+  height: 14px;
+}
+@media (max-width: 760px) {
+  #traffic {
+    margin: 7px 0 3px;
+  }
+  #impact,
+  #express {
+    font-size: 12px;
+  }
 }

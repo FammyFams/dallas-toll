@@ -1,4 +1,4 @@
-import L from "leaflet";
+﻿import L from "leaflet";
 import { base } from "./base";
 import network from "./data/network.json";
 
@@ -18,17 +18,30 @@ const lines: Record<string, Line> = network.lines;
 const $ = (id: string) => document.getElementById(id)!;
 const trip = $("trip") as HTMLSelectElement;
 const metric = $("metric") as HTMLSelectElement;
+let heavy = false;
+function trafficComparison() {
+  const scenario = heavy ? "Heavy traffic" : "No traffic";
+  const trend = heavy ? "higher" : "lower";
+  return {
+    scenario,
+    label: "LBJ TEXpress may cost " + (heavy ? "more" : "less"),
+    explanation: heavy
+      ? "As more drivers enter the express lanes and speeds fall, the toll can rise to limit demand."
+      : "When the express lanes have room, the toll can fall to attract drivers. Clear roads still have a toll.",
+    tooltip: scenario + " · Typically " + trend + " tolls",
+  };
+}
 const mobile = matchMedia("(max-width: 760px)");
 const body = document.body;
 body.classList.toggle("light", localStorage.theme === "light");
 const map = L.map("map", {
   zoomControl: false,
   zoomSnap: 0.1,
-  minZoom: 9,
+  minZoom: 8.5,
   maxZoom: 15,
   attributionControl: false,
   maxBounds: [
-    [32.45, -97.65],
+    [31.2, -97.65],
     [33.65, -96.1],
   ],
 });
@@ -86,7 +99,10 @@ function detail(k: string) {
   const r = lines[k];
   const info =
     k === "lbj"
-      ? `<p>Dynamic pricing. Check the overhead sign before entering. No live price available. Line follows the I-635 corridor, not lane boundaries.</p>${link(sources.lbj, "TxDOT managed lanes")}`
+      ? `<h3>${trafficComparison().scenario} scenario</h3>
+         <p>${trafficComparison().explanation}</p>
+         <p>LBJ TEXpress is separate from your selected trip. Its price depends on conditions in the express lanes. Check the posted price before entering. This map shows the corridor and has no live fare.</p>
+         ${link(sources.lbj, "TxDOT managed lanes")}`
       : r.tag
         ? `<h3>${names[r.road!]} · ${r.code}</h3><dl><dt>EZ TAG estimate</dt><dd>${money(r.tag)}</dd><dt>TollTag</dt><dd>${money(r.tag)}</dd><dt>ZipCash</dt><dd>${money(r.mail!)}</dd><dt>Tag savings</dt><dd>${money(r.mail! - r.tag)} (${percent(r.tag, r.mail!)})</dd><dt>Tag / mi</dt><dd>${money(r.tag / r.miles)}</dd><dt>Mail / mi</dt><dd>${money(r.mail! / r.miles)}</dd></dl><p>${note}</p><p>${dates}</p>${link(sources.rates, "NTTA rates")} · ${link(sources.map, "Gantry map")}`
         : "<p>No road toll on this section. Use general-purpose lanes only.</p>";
@@ -108,7 +124,7 @@ function fit(region = true) {
   const bottom = mobile.matches
     ? body.classList.contains("closed")
       ? 68
-      : 330
+      : 390
     : 92;
   const bounds: L.LatLngBoundsExpression = region
     ? [
@@ -117,7 +133,7 @@ function fit(region = true) {
       ]
     : (route().flatMap((k) => lines[k].coords) as L.LatLngTuple[]);
   map.fitBounds(bounds, {
-    paddingTopLeft: [inset + 35, mobile.matches ? 105 : 80],
+    paddingTopLeft: [inset + 35, mobile.matches ? 94 : 80],
     paddingBottomRight: [mobile.matches && !region ? 65 : 45, bottom],
     animate: false,
   });
@@ -146,6 +162,12 @@ function summary() {
   const tag = sum("tag"),
     mail = sum("mail");
   const tolls = route().filter((k) => lines[k].tag);
+  $("impact").textContent = tolls.length
+    ? heavy
+      ? "Heavy traffic adds $0.00 to this trip."
+      : "This trip has fixed tolls at any traffic level."
+    : "This trip stays toll-free at any traffic level.";
+  $("express").querySelector("span")!.textContent = trafficComparison().label;
   $("summary").innerHTML =
     `<p class="meta">${sum("miles").toFixed(1)} mi &nbsp;·&nbsp; ${tag ? "Via " + [...new Set(legs.map((r) => r.road).filter(Boolean))].join(" + ") : "Via Preston Rd"} &nbsp;·&nbsp; ${tolls.length} tolls</p>
  <div class="prices"><div>EZ TAG est.<strong>${money(tag)}</strong></div><div>ZipCash<strong>${money(mail)}</strong></div></div>
@@ -275,7 +297,11 @@ function annotate() {
     );
   }
   for (const [name, y, x] of cities)
-    if (!destination.startsWith(name) && name !== origin)
+    if (
+      (!mobile.matches || map.getZoom() >= 9.7) &&
+      !destination.startsWith(name) &&
+      name !== origin
+    )
       mark(
         [y, x],
         name === "Love Field" ? "✈ Love Field" : name,
@@ -338,7 +364,7 @@ function draw() {
     const r = lines[k],
       coords = r.coords as L.LatLngTuple[],
       on = selected.includes(k);
-    const weight = on ? (r.tag ? 7 : 4) : 4.5;
+    const weight = on ? (r.tag ? 7 : 4) : k === "lbj" && heavy ? 7 : 4.5;
     const dashArray = k === "lbj" ? "8 7" : undefined;
     L.polyline(coords, {
       color: on ? "#f6faff" : "#101922",
@@ -360,7 +386,7 @@ function draw() {
           (r.tag
             ? money(amount(r)) + (metric.value === "mile" ? "/mi" : "")
             : k === "lbj"
-              ? "Dynamic"
+              ? trafficComparison().tooltip
               : "Free"),
         { sticky: true },
       )
@@ -402,6 +428,18 @@ function changeTrip() {
 }
 trip.onchange = changeTrip;
 metric.onchange = draw;
+$("express").onclick = () => detail("lbj");
+const trafficButtons =
+  document.querySelectorAll<HTMLButtonElement>("[data-traffic]");
+trafficButtons.forEach((button) => {
+  button.onclick = () => {
+    heavy = button.dataset.traffic === "heavy";
+    trafficButtons.forEach((b) =>
+      b.setAttribute("aria-pressed", String(b === button)),
+    );
+    draw();
+  };
+});
 document.querySelectorAll<HTMLElement>("[data-pay]").forEach(
   (el) =>
     (el.onclick = () => {
