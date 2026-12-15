@@ -95,7 +95,7 @@ aside {
 header,
 .heading,
 footer,
-.route,
+.place,
 #toolbar,
 .prices,
 .save,
@@ -149,14 +149,42 @@ h2 {
   color: var(--ink);
   letter-spacing: -0.35px;
 }
-.route {
-  position: relative;
+.directions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px;
+  column-gap: 6px;
+  row-gap: 6px;
+  align-items: center;
 }
-.route > svg:first-child {
+.place {
+  grid-column: 1;
+  position: relative;
+  background: var(--field);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+.place span {
   position: absolute;
-  left: 11px;
-  color: var(--accent);
+  left: 10px;
+  color: var(--muted);
+  font-size: 12px;
   pointer-events: none;
+}
+.place select {
+  width: 100%;
+  padding: 10px 27px 10px 49px;
+  font-size: 15px;
+}
+#swap {
+  grid-column: 2;
+  grid-row: 1/3;
+  color: var(--accent);
+  min-height: 44px;
+}
+#factors {
+  justify-content: flex-start;
+  font-size: 13px;
+  color: var(--accent);
 }
 select {
   appearance: none;
@@ -164,14 +192,6 @@ select {
 }
 option {
   background: var(--paper);
-}
-#trip {
-  width: 100%;
-  font-size: 16px;
-  padding: 12px 24px 12px 39px;
-  border-radius: 5px;
-  background: var(--field);
-  border: 1px solid var(--border);
 }
 label svg:last-child {
   position: absolute;
@@ -512,9 +532,16 @@ dd {
   .expanded #expand svg {
     display: none;
   }
-  #trip {
-    padding-top: 8px;
-    padding-bottom: 8px;
+  .place select {
+    padding-block: 7px;
+    font-size: 14px;
+  }
+  .directions {
+    row-gap: 4px;
+  }
+  .endpoint:not(.origin).label-left b {
+    left: auto;
+    right: -12px;
   }
   .meta {
     font-size: 12px;
@@ -574,7 +601,7 @@ dd {
     height: 40px;
   }
   #legend {
-    bottom: 332px;
+    bottom: 369px;
     left: 50%;
     max-width: none;
     width: max-content;
@@ -596,7 +623,7 @@ dd {
     bottom: 22px;
   }
   .leaflet-bottom {
-    bottom: 310px;
+    bottom: 347px;
   }
   .closed .leaflet-bottom {
     bottom: 0;
@@ -615,7 +642,7 @@ dd {
     display: none;
   }
   #legend {
-    bottom: 338px;
+    bottom: 375px;
   }
 }
 
@@ -675,7 +702,7 @@ dd {
     border-width: 4px;
   }
 }
-.endpoint.dal b {
+.endpoint.label-left b {
   position: absolute;
   right: 24px;
 }

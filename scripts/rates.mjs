@@ -20,12 +20,14 @@ const payload = await response.json();
 const features = payload.features?.filter(({ attributes: p }) =>
   rows.some((r) => r.plaza === p.PLAZA_ID && r.type === p.TYPE),
 );
-if (features?.length !== ids.length)
+const directions = new Set(rows.map((r) => r.plaza + "/" + r.type));
+if (features?.length !== directions.size)
   throw Error("Unexpected record count. Preserving verified fares.");
 const changes = [];
 for (const row of rows) {
   const p = features.find(
-    (f) => f.attributes.PLAZA_ID === row.plaza,
+    (f) =>
+      f.attributes.PLAZA_ID === row.plaza && f.attributes.TYPE === row.type,
   )?.attributes;
   if (
     !p ||

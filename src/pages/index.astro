@@ -3,7 +3,7 @@ import '@fontsource-variable/ibm-plex-sans/wght.css'
 import 'leaflet/dist/leaflet.css'
 import '../style.css'
 import data from '../data/network.json'
-import {Sun,Moon,Plus,Minus,Scan,Info,CarFront,ChevronDown,ChevronLeft,ChevronUp,X,Route,PanelLeftOpen} from 'lucide-astro'
+import {Sun,Moon,Plus,Minus,Scan,Info,CarFront,ChevronDown,ChevronLeft,ChevronUp,X,ArrowUpDown,PanelLeftOpen} from 'lucide-astro'
 ---
 <!doctype html>
 <html lang="en">
@@ -26,8 +26,14 @@ import {Sun,Moon,Plus,Minus,Scan,Info,CarFront,ChevronDown,ChevronLeft,ChevronUp
 <div id="content">
 <section class="trip">
 <div class="heading"><h2>Compare routes</h2><CarFront/>2 axles</div>
-<label class="route"><Route/><select id="trip" aria-label="Choose a trip">
-{data.routes.map(r=><option value={r.id}>{r.id==='free'?'Toll-free':r.origin} → {r.destination}</option>)}</select><ChevronDown/></label>
+<div class="directions">
+{['from','to'].map((id,i)=><label class="place">
+<span>{i?'To':'From'}</span>
+<select id={id} aria-label={i?'Destination':'Starting point'}>
+{Object.keys(data.places).map((name,j)=><option value={name} selected={j===i}>{name}</option>)}
+</select><ChevronDown/></label>)}
+<button id="swap" aria-label="Swap starting point and destination" title="Reverse trip"><ArrowUpDown/></button>
+</div>
 <div id="summary" aria-live="polite"></div>
 <div id="traffic" role="group" aria-label="Compare traffic scenarios">
 <button data-traffic="clear" aria-pressed="true">No traffic</button>

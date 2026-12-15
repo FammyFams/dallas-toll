@@ -16,7 +16,10 @@ type Line = {
 };
 const lines: Record<string, Line> = network.lines;
 const $ = (id: string) => document.getElementById(id)!;
-const trip = $("trip") as HTMLSelectElement;
+const from = $("from") as HTMLSelectElement;
+const to = $("to") as HTMLSelectElement;
+const addresses: Record<string, string> = network.places;
+let active = network.routes[0];
 const metric = $("metric") as HTMLSelectElement;
 let heavy = false;
 function trafficComparison() {
@@ -93,7 +96,7 @@ $("info").onclick = $("sources").onclick = () =>
 <p>Two-axle vehicles, one way. ${note}</p>
 <p>${link(sources.rates, "NTTA rates")} · ${link(sources.calc, "Trip tables")} · ${link(sources.map, "Gantry map")}</p>
 <p>Each colored section represents one charge along the shown path. Per-mile values divide that charge by the displayed section length. Other entries and exits can change the fare. The map omits some ramps.</p>
-<p>Airport trips start on Herb Kelleher Way at ${link(sources.dal, "Dallas Love Field (DAL)")}. ${link(sources.lbj, "TEXpress rates")} are separate. Purple follows the general corridor.</p>
+<p>Airport trips use Herb Kelleher Way at ${link(sources.dal, "Dallas Love Field (DAL)")}. ${link(sources.lbj, "TEXpress rates")} are separate. Purple follows the general corridor.</p>
 <p>Approximate paths and distances from OSRM and ${link("https://www.openstreetmap.org/copyright", "OpenStreetMap contributors")} (ODbL). For comparison only. Follow posted signs.</p>`);
 function detail(k: string) {
   const r = lines[k];
@@ -110,8 +113,7 @@ function detail(k: string) {
     `<h2>${r.name}</h2><p>${r.ends} · ${r.dir} · ~${r.miles.toFixed(1)} mi</p>${info}`,
   );
 }
-const preset = () =>
-  network.routes.find((r) => r.id === trip.value) ?? network.routes[0];
+const preset = () => active;
 const route = () => preset().legs;
 const percent = (tag: number, mail: number) =>
   Math.round((1 - tag / mail) * 100) + "%";
@@ -124,7 +126,7 @@ function fit(region = true) {
   const bottom = mobile.matches
     ? body.classList.contains("closed")
       ? 68
-      : 390
+      : 427
     : 92;
   const bounds: L.LatLngBoundsExpression = region
     ? [
@@ -169,7 +171,7 @@ function summary() {
     : "This trip stays toll-free at any traffic level.";
   $("express").querySelector("span")!.textContent = trafficComparison().label;
   $("summary").innerHTML =
-    `<p class="meta">${sum("miles").toFixed(1)} mi &nbsp;·&nbsp; ${tag ? "Via " + [...new Set(legs.map((r) => r.road).filter(Boolean))].join(" + ") : "Via Preston Rd"} &nbsp;·&nbsp; ${tolls.length} tolls</p>
+    `<p class="meta">${sum("miles").toFixed(1)} mi &nbsp;·&nbsp; ${tag ? "Via " + [...new Set(legs.map((r) => r.road).filter(Boolean))].join(" + ") : alternate ? "Via Preston Rd" : "Local roads"} &nbsp;·&nbsp; ${tolls.length} ${tolls.length === 1 ? "toll" : "tolls"}</p>
  <div class="prices"><div>EZ TAG est.<strong>${money(tag)}</strong></div><div>ZipCash<strong>${money(mail)}</strong></div></div>
  <div class="save">${tag ? "Save " + money(mail - tag) + " with a tag <b>" + percent(tag, mail) + "</b>" : "No road tolls · General lanes"}</div>`;
   $("breakdown").innerHTML =
@@ -180,16 +182,24 @@ function summary() {
         return `<button class="row" data-k="${k}" style="--line:${color(k)}"><i></i><span>${r.name}<small>${r.road} · ${r.code} · ${r.miles.toFixed(1)} mi</small></span><b>${money(r[pay]!)}</b>›</button>`;
       })
       .join("") +
-    `<p>${preset().origin === "Plano" ? "From PGBT at Dallas North Tollway." : "From Dallas Love Field (DAL)."} ${preset().destination === "Frisco Square" ? "Arrive at City Hall, 6101 Frisco Square Blvd." : ""} ${tag ? "EZ TAG uses TollTag prices as an estimate." : "Stay off TEXpress lanes."}</p>` +
+    `<p>${addresses[active.origin]} → ${addresses[active.destination]}</p>
+    <p>${tag ? "EZ TAG uses TollTag prices as an estimate." : "Stay on the general lanes."}</p>
+    <button id="factors">What changes the price?</button>` +
     (alternate
       ? `<button id="alternate">${(tag ? "View toll-free route" : "View toll route") + " · " + alternate.legs.reduce((m, k) => m + lines[k].miles, 0).toFixed(1) + " mi"} →</button>`
       : "");
   document
     .querySelectorAll<HTMLElement>("[data-k]")
     .forEach((el) => (el.onclick = () => detail(el.dataset.k!)));
-  if ($("alternate"))
+  $("factors").onclick = () =>
+    dialog(`<h2>What changes the price?</h2>
+    <p><b>Route.</b> Each ramp and mainline gantry can have its own toll. Swapping endpoints can change the roads and charges.</p>
+    <p><b>Payment.</b> ${tag ? "This trip costs " + money(tag) + " with TollTag or " + money(mail) + " by standard ZipCash." : "This trip has no tolls."} ${link("https://www.ntta.org/pay-your-bill", "ZipCash automatic payments")} reduce the standard mail rate by 25% on NTTA roads.</p>
+    <p><b>Axles.</b> These prices cover two axles. A trailer can put you in a higher ${link(sources.rates, "vehicle class")}.</p>
+    <p><b>Traffic.</b> These routes have fixed prices. On separate ${link(sources.lbj, "TEXpress lanes")}, demand affects the price and qualifying carpools can receive discounts.</p>`);
+  if (alternate)
     $("alternate").onclick = () => {
-      trip.value = preset().alternate;
+      active = alternate;
       changeTrip();
     };
 }
@@ -263,16 +273,32 @@ function annotate() {
     end = lines[current[current.length - 1]].coords.at(-1)!;
   const origin = preset().origin;
   const destination = preset().destination;
+  function leftLabel(point: number[], name: string, preferLeft: boolean) {
+    const x = map.latLngToContainerPoint(point as L.LatLngTuple).x;
+    const left = mobile.matches || body.classList.contains("closed") ? 0 : 368;
+    const needed = name.length * 8.5 + 27;
+    return x - left > needed && (preferLeft || map.getSize().x - x < needed)
+      ? " label-left"
+      : "";
+  }
   mark(
     start,
     "<i></i><b>" + origin + "</b>",
-    origin === "Love Field" ? "endpoint origin dal" : "endpoint origin",
+    "endpoint origin" + leftLabel(start, origin, start[1] < end[1]),
     18,
     18,
     "",
     true,
   );
-  mark(end, "<i></i><b>" + destination + "</b>", "endpoint", 18, 18, "", true);
+  mark(
+    end,
+    "<i></i><b>" + destination + "</b>",
+    "endpoint" + leftLabel(end, destination, end[1] < start[1]),
+    18,
+    18,
+    "",
+    true,
+  );
   for (const k of [
     ...current,
     ...visible.filter((k) => !current.includes(k)),
@@ -300,7 +326,7 @@ function annotate() {
     if (
       (!mobile.matches || map.getZoom() >= 9.7) &&
       !destination.startsWith(name) &&
-      name !== origin
+      !origin.startsWith(name)
     )
       mark(
         [y, x],
@@ -421,12 +447,36 @@ function draw() {
   summary();
 }
 function changeTrip() {
-  if (!trip.value) trip.value = preset().id;
+  syncFields();
   body.classList.remove("expanded");
   fit(false);
   draw();
 }
-trip.onchange = changeTrip;
+function syncFields() {
+  from.value = active.origin;
+  to.value = active.destination;
+  from.title = addresses[active.origin];
+  to.title = addresses[active.destination];
+}
+function choose(origin: string, destination: string, keepFree = false) {
+  const matches = network.routes.filter(
+    (r) => r.origin === origin && r.destination === destination,
+  );
+  active =
+    (keepFree && matches.find((r) => r.legs.every((k) => !lines[k].tag))) ||
+    matches[0];
+  changeTrip();
+}
+function swap() {
+  choose(
+    active.destination,
+    active.origin,
+    !!active.alternate && active.legs.every((k) => !lines[k].tag),
+  );
+}
+from.onchange = to.onchange = () =>
+  from.value === to.value ? swap() : choose(from.value, to.value);
+$("swap").onclick = swap;
 metric.onchange = draw;
 $("express").onclick = () => detail("lbj");
 const trafficButtons =
@@ -466,5 +516,6 @@ $("close").onclick = $("open").onclick = () => {
 $("expand").onclick = () => body.classList.toggle("expanded");
 map.on("moveend", annotate);
 mobile.addEventListener("change", () => fit(!mobile.matches));
+syncFields();
 fit(!mobile.matches);
 draw();
