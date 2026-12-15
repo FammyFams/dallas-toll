@@ -4,17 +4,22 @@ import data from "../src/data/network.json" with { type: "json" };
 const { lines, routes } = data;
 test("Distinct gantries, connected paths and published trip table totals", () => {
   const expected = [
-    [467, 934, 24.9],
+    [508, 1016, 25.4],
     [403, 806, 20.5],
     [403, 806, 22.9],
-    [187, 374, 10.1],
-    [0, 0, 26.5],
+    [228, 456, 10.6],
+    [0, 0, 27.4],
   ];
   routes.forEach(({ legs: keys }, i) => {
     const rows = keys.map((k) => lines[k]);
     if (routes[i].origin !== "Plano") {
       assert.equal(routes[i].origin, "Love Field");
       assert.deepEqual(rows[0].coords[0], [32.84339, -96.85056]);
+    }
+    if (["frisco", "north", "free"].includes(routes[i].id)) {
+      assert.equal(routes[i].destination, "Frisco Square");
+      assert.deepEqual(rows.at(-1).coords.at(-1), [33.1505, -96.83459]);
+      if (routes[i].id !== "free") assert.equal(rows.at(-2).code, "MAIST");
     }
     rows
       .slice(1)

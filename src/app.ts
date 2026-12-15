@@ -158,7 +158,7 @@ function summary() {
         return `<button class="row" data-k="${k}" style="--line:${color(k)}"><i></i><span>${r.name}<small>${r.road} · ${r.code} · ${r.miles.toFixed(1)} mi</small></span><b>${money(r[pay]!)}</b>›</button>`;
       })
       .join("") +
-    `<p>${preset().origin === "Plano" ? "From PGBT at Dallas North Tollway." : "From Dallas Love Field (DAL)."} ${tag ? "EZ TAG uses TollTag prices as an estimate." : "Stay off TEXpress lanes."}</p>` +
+    `<p>${preset().origin === "Plano" ? "From PGBT at Dallas North Tollway." : "From Dallas Love Field (DAL)."} ${preset().destination === "Frisco Square" ? "Arrive at City Hall, 6101 Frisco Square Blvd." : ""} ${tag ? "EZ TAG uses TollTag prices as an estimate." : "Stay off TEXpress lanes."}</p>` +
     (alternate
       ? `<button id="alternate">${(tag ? "View toll-free route" : "View toll route") + " · " + alternate.legs.reduce((m, k) => m + lines[k].miles, 0).toFixed(1) + " mi"} →</button>`
       : "");
@@ -270,12 +270,12 @@ function annotate() {
       26,
       k,
       on,
-      r.code === "STOPY" ? 3 : -23,
-      r.code === "STOPY" ? -42 : r.code === "MOCLN" ? 40 : 0,
+      r.code === "MAIST" ? 3 : -23,
+      r.code === "MAIST" ? -42 : r.code === "MOCLN" ? 40 : 0,
     );
   }
   for (const [name, y, x] of cities)
-    if (name !== destination && name !== origin)
+    if (!destination.startsWith(name) && name !== origin)
       mark(
         [y, x],
         name === "Love Field" ? "✈ Love Field" : name,
@@ -320,7 +320,7 @@ function draw() {
     "parker",
     "eld",
     "custer",
-    "stone",
+    "main",
     "josey",
     "tap",
   ]
